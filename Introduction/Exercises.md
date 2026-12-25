@@ -44,5 +44,33 @@ Minimize weighted Binary Cross-Entropy (log loss) during training.
 ## 3. Decision threshold. A classifier outputs the probability $p$ that a mushroom is a death cap. Eating a death cap incurs a loss of $L > 0$, and discarding an edible mushroom incurs a loss of $1$. Eating an edible mushroom and discarding a death cap incur no loss.
 
 ### a. Derive, as a function of $L$, the threshold on $p$ above which discarding the mushroom has a lower expected loss than eating it.
+Let $p$ be the probability that the mushroom is a death cap (poisonous). The probability that the mushroom is edible is then $1 - p$.
 
+We calculate the expected loss ($\mathbb{E}[\text{Loss}]$) for both possible actions:
+
+Expected loss of eating the mushroom:
+$$\mathbb{E}[\text{Loss} \mid \text{eat}] = p \cdot L + (1 - p) \cdot 0 = pL$$
+Expected loss of discarding the mushroom:
+$$\mathbb{E}[\text{Loss} \mid \text{discard}] = p \cdot 0 + (1 - p) \cdot 1 = 1 - p$$
+
+Discarding the mushroom has a lower expected loss than eating it when:
+
+$$\mathbb{E}[\text{Loss} \mid \text{discard}] < \mathbb{E}[\text{Loss} \mid \text{eat}]$$
+$$1 - p < pL$$
+$$1 < pL + p$$
+$$1 < p(L + 1)$$
+$$p > \frac{1}{L + 1}$$
+
+Answer to (a):
+The decision threshold is $p^* = \frac{1}{L + 1}$. Whenever the classifier predicts a death cap probability greater than this threshold, the optimal decision is to discard the mushroom.
+ 
 ### b. Evaluate the threshold for $L = 1$ and for $L = 1000$, and compare each threshold with the rule that simply picks the more probable class.
+Evaluation for $L = 1$ and $L = 1000$
+
+For $L = 1$:
+$$p^* = \frac{1}{1 + 1} = \frac{1}{2} = 0.5$$
+Comparison: The threshold is exactly $0.5$, which is identical to the rule that simply picks the more probable class. Because the costs of both types of errors are equal ($1$ vs. $1$), there is no reason to favor one decision over the other.
+
+For $L = 1000$:
+$$p^* = \frac{1}{1000 + 1} = \frac{1}{1001} \approx 0.001 \text{ (about } 0.1\%\text{)}$$
+Comparison: This threshold is drastically lower than the $0.5$ rule. Simply picking the more probable class would tell you to eat the mushroom even if there were a 49% chance it is a death cap (because it is still "more likely" to be edible). The optimal decision threshold accounts for the massive asymmetry in error costs and instructs you to discard the mushroom as soon as the probability of it being poisonous exceeds roughly 0.1%.
