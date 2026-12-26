@@ -1,7 +1,7 @@
 ## 1. Rules versus learning. Which parts of code that you are currently writing could be “learned”, i.e., improved by learning and automatically determining design choices that are made in your code? Does your code include heuristic design choices (such as a hand-tuned threshold or priority rule)? 
 ### State one such decision as a mapping from inputs to outputs, and describe an input on which the heuristic fails.
 Example: server monitoring and alerting code.
-Heuristic design choice: `hand-tuned static threshold used to detect anomalies and trigger alerts, such as: if cpu_usage > 80: send_alert().
+Heuristic design choice: hand-tuned static threshold used to detect anomalies and trigger alerts, such as: if cpu_usage > 80: send_alert().
 
 #### Mapping (from inputs to outputs):
 Input: A vector of current system metrics, such as $x = (\text{CPU usage}, \text{RAM usage}, \text{requests per second}, \text{hour of day}, \text{day of week})$.
@@ -74,3 +74,58 @@ Comparison: The threshold is exactly $0.5$, which is identical to the rule that 
 For $L = 1000$:
 $$p^* = \frac{1}{1000 + 1} = \frac{1}{1001} \approx 0.001 \text{ (about } 0.1\%\text{)}$$
 Comparison: This threshold is drastically lower than the $0.5$ rule. Simply picking the more probable class would tell you to eat the mushroom even if there were a 49% chance it is a death cap (because it is still "more likely" to be edible). The optimal decision threshold accounts for the massive asymmetry in error costs and instructs you to discard the mushroom as soon as the probability of it being poisonous exceeds roughly 0.1%.
+
+## 4. Algorithms, data, and computation. Using Table 4.1, where $n$ is the dataset size (examples or tokens), $p$ is the parameter count of the largest model, and $c$ is the compute of one training run in floating-point operations:
+
+### a. For each row, compute the parameters per datum $p/n$ and the compute per parameter $c/p$, and describe how these ratios evolved from 1970 to 2025.
+
+a. Parameters per datum ($p/n$) and compute per parameter ($c/p$)
+
+| Year | Dataset | $p/n$ | $c/p$ |
+|---|---|---|---|
+| 1970 | Iris | $10^{-1}$ | $10^{4}$ |
+| 1998 | MNIST | $10^{0} = 1$ | $10^{8}$ |
+| 2012 | ImageNet | $10^{2}$ | $10^{10}$ |
+| 2020 | Web text | $10^{0} = 1$ | $10^{12}$ |
+| 2025 | Web text | $10^{-1}$ | $10^{14}$ |
+
+Evolution: $p/n$ rose from $10^{-1}$ to a heavily overparameterized peak of $10^{2}$ in 2012, then returned to $10^{-1}$ by 2025 as datasets scaled faster than model sizes. Meanwhile, $c/p$ grew steadily by 10 orders of magnitude, showing each parameter is trained with vastly more compute.
+
+
+### b. A dense transformer that processes each token once spends roughly $6p$ operations per token ($2p$ in the forward pass and $4p$ in the backward pass), or about $6pn$ operations per pass over the data. Check this estimate against the 2020 and 2025 rows, and explain why it underestimates the 2012 ImageNet row (a convolutional network trained for roughly 90 passes over the images) by several orders of magnitude.
+
+Checking the $6pn$ estimate:
+
+2020: $6 \times 10^{11} \times 10^{11} = 6 \times 10^{22} \approx 10^{23}$ (matches Table 4.1).
+
+2025: $6 \times 10^{12} \times 10^{13} = 6 \times 10^{25} \approx 10^{26}$ (matches Table 4.1).
+
+2012: ImageNet: $6 \times 10^8 \times 10^6 = 6 \times 10^{14}$, underestimating $10^{18}$ by ~3-4 orders of magnitude. 
+
+This happens because:
+It was trained for ~90 passes (epochs) over the data (adding nearly 2 orders of magnitude, to $\sim 5 \times 10^{16}$).
+Convolutional layers reuse the same weights across many spatial positions in each image, performing far more operations per parameter than a dense layer does per token.
+
+### c. A method that compares every pair of training examples (as exact kernel methods do) stores an $n \times n$ matrix and requires on the order of $n^2$ operations. For each row, compute the memory required to store an $n \times n$ matrix at 4 bytes per entry, find the first row where that matrix no longer fits in a terabyte ($10^{12}$ bytes), and explain why these trends favored deep neural networks.
+Memory for an $n \times n$ matrix :
+| Year | Dataset | Memory ($4n^2$ bytes) | Size |
+|---|---|---|---|
+| 1970 | Iris | $4 \times 10^{4}$ B | 40 KB |
+| 1998 | MNIST | $4 \times 10^{10}$ B | 40 GB |
+| 2012 | ImageNet | $4 \times 10^{12}$ B | 4 TB |
+| 2020 | Web text | $4 \times 10^{22}$ B | $4 \times 10^{10}$ TB |
+| 2025 | Web text | $4 \times 10^{26}$ B | $4 \times 10^{14}$ TB |
+
+First row exceeding 1 TB ($10^{12}$ B): 2012 (ImageNet) at $4 \text{ TB}$ ($4 \times 10^{12}$ bytes).
+
+Why this favored deep neural networks: Exact kernel methods scale quadratically ($O(n^2)$) in memory and compute, making them intractable on large datasets. Deep neural networks trained via stochastic gradient descent scale linearly ($O(n)$) with dataset size and require fixed memory independent of $n$, letting them capitalize on massive datasets and compute
+
+## 6 Next-token prediction and pretraining. Consider a language model with a vocabulary of 100000 tokens pretrained on web text.
+### State the problem formulation, input, output, and loss function in the terminology of this chapter, and explain why no manual labeling was required.
+### Give one task the model can perform after pretraining alone, and one task that requires subsequent fine-tuning or preference alignment.
+
+
+## 7 Feedback loops in recommender systems. Suppose a recommender system is trained on last year’s clicks, deployed for a year, and then retrained on the clicks collected during deployment.
+
+### Explain how the new training data differ from an unbiased sample of user preferences, giving an example of an item that the data will overstate and one that they will understate.
+### Propose an online experiment during the deployment year that would detect and measure this feedback loop.
