@@ -120,12 +120,47 @@ First row exceeding 1 TB ($10^{12}$ B): 2012 (ImageNet) at $4 \text{ TB}$ ($4 \t
 
 Why this favored deep neural networks: Exact kernel methods scale quadratically ($O(n^2)$) in memory and compute, making them intractable on large datasets. Deep neural networks trained via stochastic gradient descent scale linearly ($O(n)$) with dataset size and require fixed memory independent of $n$, letting them capitalize on massive datasets and compute
 
-## 6 Next-token prediction and pretraining. Consider a language model with a vocabulary of 100000 tokens pretrained on web text.
-### State the problem formulation, input, output, and loss function in the terminology of this chapter, and explain why no manual labeling was required.
-### Give one task the model can perform after pretraining alone, and one task that requires subsequent fine-tuning or preference alignment.
+## 5 End-to-end training. Consider a driver-assistance system with three stages: a perception network trained to label each camera pixel as vehicle, pedestrian, or background (scored by the fraction of mislabeled pixels), followed by a hand-tuned motion planner and controller.
 
+### a. Describe a pixel-labeling error by the perception network that barely changes the overall fraction of mislabeled pixels but causes the planner to choose a dangerous trajectory.
+Mislabeling a distant pedestrian stepping into the lane (or a thin pole/cyclist directly ahead) as "background." Because a pedestrian far away occupies only a tiny fraction of the image (e.g., < 0.1% of pixels), the overall pixel error rate barely changes—yet the planner thinks the road is empty and fails to brake or swerve, causing a collision.
+
+### b. If the planner and controller were also neural networks trained jointly end to end with the perception network, what data and single objective would be required, and why might engineers still prefer to keep modular stages?
+
+Data required: Synchronized raw sensor inputs (camera frames, speed, etc.) paired with expert driving actions or a simulator with safety/driving rewards.
+
+Single objective: Minimize the difference between the network's predicted control commands and the expert's actions.
+
+Why engineers still prefer modular stages:
+1. Interpretability & debugging: When an error happens, you can pinpoint whether perception, planning, or control failed.
+2. Safety & verification: Hand-tuned planners allow hard mathematical safety guarantees (e.g., never cross a lane line or ignore an obstacle).
+3. Data efficiency & reusability: Perception can be trained on huge labeled image datasets separately, without needing millions of miles of paired driving maneuvers.
+
+## 6 Next-token prediction and pretraining. Consider a language model with a vocabulary of 100000 tokens pretrained on web text.
+### a. State the problem formulation, input, output, and loss function in the terminology of this chapter, and explain why no manual labeling was required.
+Problem: Self-supervised multiclass classification (next-token prediction).
+
+Input: A sequence (context) of preceding tokens.
+
+Output: A probability distribution over the $100,000$-token vocabulary (via softmax).
+
+Loss function: Cross-entropy (negative log-likelihood) between the predicted distribution and the actual next token.
+
+Why no manual labeling: The text itself provides the labels the token that actually appears next in the corpus serves as the ground-truth target.
+### b. Give one task the model can perform after pretraining alone, and one task that requires subsequent fine-tuning or preference alignment.
+After pretraining alone: Document completion or basic factual recall (e.g., continuing a sentence or paragraph naturally).
+
+Requires fine-tuning/alignment: Following conversational instructions safely and helpfully (e.g., acting as a chatbot that refuses harmful requests).
 
 ## 7 Feedback loops in recommender systems. Suppose a recommender system is trained on last year’s clicks, deployed for a year, and then retrained on the clicks collected during deployment.
 
-### Explain how the new training data differ from an unbiased sample of user preferences, giving an example of an item that the data will overstate and one that they will understate.
-### Propose an online experiment during the deployment year that would detect and measure this feedback loop.
+### a. Explain how the new training data differ from an unbiased sample of user preferences, giving an example of an item that the data will overstate and one that they will understate.
+Clicks reflect exposure and position bias: users only click what the system chose to show them (especially at the top).
+
+Overstated: A popular item repeatedly placed in slot #1 (gets clicks from visibility, not just quality).
+
+Understated: A great niche or brand-new item that was never recommended (gets no clicks simply because it wasn't shown).
+
+### b. Propose an online experiment during the deployment year that would detect and measure this feedback loop.
+
+Run an A/B test where a small random fraction of users (e.g., 5%) receives randomized item recommendations. Compare those items' actual click-through rate (CTR) against the model's predictions: high CTR on rarely shown items reveals understatement, while lower CTR on heavily pushed items when moved down reveals overstatement.
