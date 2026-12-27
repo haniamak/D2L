@@ -8,3 +8,8 @@ dependencies = [
     "numpy>=2.5.5",
     "torch>=2.16.0",
 ]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.8",
+]
