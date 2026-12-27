@@ -17,7 +17,6 @@ from the right.
 
 import torch
 
-
 a = torch.randn(3, 1, 5)
 b = torch.randn(1, 4, 1)
 
